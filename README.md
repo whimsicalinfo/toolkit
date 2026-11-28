@@ -30,10 +30,11 @@ toolkit/
 ├── AGENTS.md             # AI向けのコーディング規約・設計ルール
 ├── scripts/              # 起動用バッチファイルなどの置き場
 ├── tests/                # テストコード（主に core/ の単体テスト用）
+│   └── test_io.py        # core/io.py の単体テスト
 └── src/toolkit/          # Pythonパッケージ本体
     ├── core/             # 全ツール共通の基盤モジュール
     │   ├── config.py     # 設定読み込み用（予定）
-    │   ├── io.py         # ファイル入出力共通化用（予定）
+    │   ├── io.py         # ファイル入出力共通化（YAML読み書き: UTF-8・キー順維持）
     │   └── logger.py     # ログ出力フォーマット統一用
     └── tools/            # 個別ツール本体
         └── hello.py      # 疎通確認用の最小ツール
@@ -44,4 +45,11 @@ toolkit/
 ```powershell
 # 疎通確認ツールの実行
 .\.venv\Scripts\python.exe -m toolkit.tools.hello
+```
+
+## Test
+
+```powershell
+# 単体テストの実行
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
