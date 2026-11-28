@@ -1,2 +1,9 @@
 # toolkit
-日々の作業のための便利ツールを固めたリポジトリ
+
+## Setup
+
+```bash
+python -m venv .venv
+source .venv/Scripts/activate
+pip install -e .
+```
