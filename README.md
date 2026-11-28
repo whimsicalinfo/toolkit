@@ -1,9 +1,47 @@
 # toolkit
 
+Python製の共通基盤＋個別ツール群。
+
+## Requirements
+
+- Python 3.11 以上（開発・動作確認環境: Python 3.13）
+
 ## Setup
 
-```bash
+PowerShell でリポジトリ直下に移動して実行します。
+
+```powershell
+# 1. 仮想環境の作成（複数バージョンが入っている場合は py -3.13 -m venv .venv）
 python -m venv .venv
-source .venv/Scripts/activate
-pip install -e .
+
+# 2. パッケージ本体と依存ライブラリのインストール（編集可能モード）
+.\.venv\Scripts\python.exe -m pip install -e .
+```
+
+※ `pyproject.toml` の `dependencies` にライブラリを追加したときも、手順2を再実行すれば反映されます。
+
+## Directory Structure
+
+```text
+toolkit/
+├── pyproject.toml        # パッケージ定義・依存ライブラリ管理（pip install -e . で参照）
+├── .gitignore            # Gitの管理対象外リスト（.venv やキャッシュを除外）
+├── README.md             # リポジトリ全体の説明書（このファイル）
+├── AGENTS.md             # AI向けのコーディング規約・設計ルール
+├── scripts/              # 起動用バッチファイルなどの置き場
+├── tests/                # テストコード（主に core/ の単体テスト用）
+└── src/toolkit/          # Pythonパッケージ本体
+    ├── core/             # 全ツール共通の基盤モジュール
+    │   ├── config.py     # 設定読み込み用（予定）
+    │   ├── io.py         # ファイル入出力共通化用（予定）
+    │   └── logger.py     # ログ出力フォーマット統一用
+    └── tools/            # 個別ツール本体
+        └── hello.py      # 疎通確認用の最小ツール
+```
+
+## Usage
+
+```powershell
+# 疎通確認ツールの実行
+.\.venv\Scripts\python.exe -m toolkit.tools.hello
 ```
