@@ -30,6 +30,14 @@ Remove-Item -Recurse -Force .venv -ErrorAction SilentlyContinue
 # 個別ツールをモジュールとして実行
 .\.venv\Scripts\python.exe -m toolkit.tools.hello
 
+# YAMLに従ってフォルダ作成・ファイルコピー・ファイル名変更（書式は examples/file_ops.yaml）
+# まず --dry-run で実行内容だけ確認してから、本実行する
+.\.venv\Scripts\python.exe -m toolkit.tools.file_ops examples/file_ops.yaml --dry-run
+.\.venv\Scripts\python.exe -m toolkit.tools.file_ops examples/file_ops.yaml
+
+# 特定のテストファイルだけ実行
+.\.venv\Scripts\python.exe -m unittest tests.test_file_ops -v
+
 # tests/ 配下の単体テストを一括実行（詳細表示）
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
@@ -48,7 +56,7 @@ git diff
 
 # 変更をすべてステージング → コミット → GitHubへ反映
 git add .
-git commit -m "コミットメッセージ"
+git commit -m ""
 git push
 ```
 

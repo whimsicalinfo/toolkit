@@ -1,0 +1,53 @@
+# toolkit.tools.file_ops 用のタスク定義サンプル
+#
+# 実行:
+#   .\.venv\Scripts\python.exe -m toolkit.tools.file_ops examples/file_ops.yaml --dry-run
+#
+# タスクは上から順に実行され、1件でも失敗した時点で中断する。
+# 実行前に全タスクの書式チェックを行うので、書き間違いがあれば何も実行されない。
+
+# 相対パスの基準フォルダ（省略時は "."）。
+# 相対パスで書いた場合は「このYAMLファイルのあるフォルダ」からの相対になる。
+base_dir: ./work
+
+# 既存のコピー先・変更後の名前があったとき上書きするか（省略時 false = エラーで中断）。
+# タスクごとに overwrite を書けば、そのタスクだけ上書き設定を変えられる。
+overwrite: false
+
+tasks:
+  # フォルダ作成: path（親フォルダもまとめて作成。既にあればスキップ）
+  - action: mkdir
+    path: output/images
+
+  # ファイルコピー: src -> dst
+  #   - dst が既存フォルダならその中に同じ名前でコピー
+  #   - src がフォルダならフォルダごとコピー（dst はコピー後のフォルダ名。既存の場合は overwrite が必要）
+  #   - contents: false を付けると、フォルダだけ作って中身（ファイル・サブフォルダ）はコピーしない
+  #     （省略時 true = 中身ごとコピー。dst が既にあればスキップし、既存の中身は消さない）
+  #   - dst の名前を src と変えれば、別名でコピーされる（コピー元はそのまま残る）
+  #   - dst の親フォルダは自動作成
+  - action: copy
+    src: input/report.xlsx
+    dst: output/report_2026.xlsx
+
+  - action: copy
+    src: input/logo.png
+    dst: output/images
+    overwrite: true
+
+  # フォルダコピー（中身ごと）
+  - action: copy
+    src: input/templates
+    dst: output/templates
+
+  # フォルダコピー（フォルダだけ。中身はコピーしない）
+  - action: copy
+    src: input/templates
+    dst: output/templates_empty
+    contents: false
+
+  # ファイル名変更: src の名前を name に変える（同じフォルダ内での変更のみ）
+  #   name にはフォルダを含めない
+  - action: rename
+    src: output/report_2026.xlsx
+    name: 月次レポート_2026.xlsx

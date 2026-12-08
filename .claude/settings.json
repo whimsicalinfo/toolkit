@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "defaultMode": "default",
+    "allow": [
+      "Glob",
+      "Grep",
+      "PowerShell(.\\.venv\\Scripts\\python.exe -m unittest *)",
+      "PowerShell(.\\.venv\\Scripts\\python.exe -m toolkit.tools.*)",
+      "Bash(.venv/Scripts/python.exe -m unittest *)",
+      "Bash(.venv/Scripts/python.exe -m toolkit.tools.*)"
+    ],
+    "ask": [
+      "Read",
+      "Edit",
+      "Write",
+      "NotebookEdit",
+      "PowerShell(Remove-Item *)",
+      "PowerShell(Move-Item *)",
+      "PowerShell(rm *)",
+      "PowerShell(del *)",
+      "Bash(rm *)",
+      "Bash(mv *)"
+    ],
+    "deny": [
+      "PowerShell(git push *)",
+      "Bash(git push *)",
+      "PowerShell(Remove-Item * -Recurse *)",
+      "Bash(rm -rf *)"
+    ]
+  }
+}

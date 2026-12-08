@@ -29,15 +29,19 @@ toolkit/
 ├── README.md             # リポジトリ全体の説明書（このファイル）
 ├── AGENTS.md             # AI向けのコーディング規約・設計ルール
 ├── scripts/              # 起動用バッチファイルなどの置き場
+├── examples/             # ツール用の設定ファイルのサンプル
+│   └── file_ops.yaml     # file_ops のタスク定義サンプル
 ├── tests/                # テストコード（主に core/ の単体テスト用）
-│   └── test_io.py        # core/io.py の単体テスト
+│   ├── test_io.py        # core/io.py の単体テスト
+│   └── test_file_ops.py  # tools/file_ops.py の単体テスト
 └── src/toolkit/          # Pythonパッケージ本体
     ├── core/             # 全ツール共通の基盤モジュール
     │   ├── config.py     # 設定読み込み用（予定）
     │   ├── io.py         # ファイル入出力共通化（YAML読み書き: UTF-8・キー順維持）
     │   └── logger.py     # ログ出力フォーマット統一用
     └── tools/            # 個別ツール本体
-        └── hello.py      # 疎通確認用の最小ツール
+        ├── hello.py      # 疎通確認用の最小ツール
+        └── file_ops.py   # YAMLに従ってフォルダ作成・ファイルコピー・ファイル名変更を行う
 ```
 
 ## Usage
@@ -45,6 +49,11 @@ toolkit/
 ```powershell
 # 疎通確認ツールの実行
 .\.venv\Scripts\python.exe -m toolkit.tools.hello
+
+# ファイル操作ツール（YAMLの書式は examples/file_ops.yaml を参照）
+# --dry-run を付けると実行内容をログに出すだけで、ファイルは変更しない
+.\.venv\Scripts\python.exe -m toolkit.tools.file_ops examples/file_ops.yaml --dry-run
+.\.venv\Scripts\python.exe -m toolkit.tools.file_ops examples/file_ops.yaml
 ```
 
 ## Test
