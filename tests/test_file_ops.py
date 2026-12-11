@@ -26,6 +26,30 @@ class TestValidateConfig(unittest.TestCase):
         with self.assertRaises(TaskError):
             validate_config({"tasks": [{"action": "copy", "src": "a", "dst": "b", "contents": "no"}]})
 
+    def test_overwrite_not_bool_raises(self) -> None:
+        # "false" のような文字列は bool() で True になり上書きされてしまうため、true / false 以外は拒否する
+        for config in (
+            {"overwrite": "false", "tasks": [{"action": "mkdir", "path": "a"}]},
+            {"tasks": [{"action": "mkdir", "path": "a", "overwrite": "no"}]},
+        ):
+            with self.subTest(config=config):
+                with self.assertRaises(TaskError):
+                    validate_config(config)
+
+    def test_base_dir_not_string_raises(self) -> None:
+        for base_dir in (123, "", None, ["a"]):
+            with self.subTest(base_dir=base_dir):
+                with self.assertRaises(TaskError):
+                    validate_config({"base_dir": base_dir, "tasks": [{"action": "mkdir", "path": "a"}]})
+
+    def test_invalid_top_level_and_task_reported_together(self) -> None:
+        # トップレベルとタスクの不備はまとめて報告される
+        with self.assertRaises(TaskError) as cm:
+            validate_config({"overwrite": "yes", "base_dir": 1, "tasks": [{"action": "mkdir"}]})
+        message = str(cm.exception)
+        for key in ("'overwrite'", "'base_dir'", "'path'"):
+            self.assertIn(key, message)
+
     def test_rename_name_with_folder_raises(self) -> None:
         # name にフォルダを含めると移動になってしまうため拒否する
         with self.assertRaises(TaskError):

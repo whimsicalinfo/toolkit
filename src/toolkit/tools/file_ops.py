@@ -35,11 +35,20 @@ def validate_config(config: Any) -> list[dict[str, Any]]:
     if not isinstance(config, dict):
         raise TaskError("YAMLのトップレベルはマッピング（key: value）である必要があります")
 
+    errors: list[str] = []
+    if "base_dir" in config:
+        base_dir = config["base_dir"]
+        if not isinstance(base_dir, str) or not base_dir.strip():
+            errors.append("'base_dir' はフォルダのパスを文字列で指定してください")
+    # bool() で判定すると "false" などの文字列が True になってしまうため、型で厳密に検証する
+    if "overwrite" in config and not isinstance(config["overwrite"], bool):
+        errors.append("'overwrite' は true / false で指定してください")
+
     tasks = config.get("tasks")
     if not isinstance(tasks, list) or not tasks:
-        raise TaskError("'tasks' に1件以上のタスクをリストで指定してください")
+        errors.append("'tasks' に1件以上のタスクをリストで指定してください")
+        tasks = []
 
-    errors: list[str] = []
     for i, task in enumerate(tasks, start=1):
         if not isinstance(task, dict):
             errors.append(f"タスク{i}: マッピング形式で指定してください")
@@ -58,6 +67,8 @@ def validate_config(config: Any) -> list[dict[str, Any]]:
                 errors.append(f"タスク{i} (rename): 'name' にはフォルダを含まない新しい名前のみを指定してください: {name}")
         if action == "copy" and "contents" in task and not isinstance(task["contents"], bool):
             errors.append(f"タスク{i} (copy): 'contents' は true / false で指定してください")
+        if "overwrite" in task and not isinstance(task["overwrite"], bool):
+            errors.append(f"タスク{i} ({action}): 'overwrite' は true / false で指定してください")
 
     if errors:
         raise TaskError("タスク定義に不備があります:\n  " + "\n  ".join(errors))
@@ -179,14 +190,14 @@ def run(config: Any, base_dir: Path, dry_run: bool = False) -> None:
     """設定を検証したうえで、タスクを上から順に実行する。失敗した時点で TaskError を送出して中断する。"""
     tasks = validate_config(config)
     base_dir = _resolve(base_dir, config.get("base_dir", "."))
-    default_overwrite = bool(config.get("overwrite", False))
+    default_overwrite: bool = config.get("overwrite", False)
 
     logger.info("基準フォルダ: %s", base_dir.resolve())
     if dry_run:
         logger.info("ドライランモード: 実際のファイル操作は行いません")
 
     for i, task in enumerate(tasks, start=1):
-        overwrite = bool(task.get("overwrite", default_overwrite))
+        overwrite: bool = task.get("overwrite", default_overwrite)
         try:
             ACTIONS[task["action"]](task, base_dir, overwrite, dry_run)
         except OSError as e:
