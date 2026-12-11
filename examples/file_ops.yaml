@@ -26,6 +26,7 @@ tasks:
   #     （省略時 true = 中身ごとコピー。dst が既にあればスキップし、既存の中身は消さない）
   #   - dst の名前を src と変えれば、別名でコピーされる（コピー元はそのまま残る）
   #   - dst の親フォルダは自動作成
+  #   - src と dst が同じパス、または一方がもう一方の中にある場合はエラー
   - action: copy
     src: input/report.xlsx
     dst: output/report_2026.xlsx

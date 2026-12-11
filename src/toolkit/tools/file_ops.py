@@ -77,6 +77,12 @@ def _fail(message: str, dry_run: bool) -> None:
     logger.warning("（ドライラン）実行時はエラーになる可能性があります: %s", message)
 
 
+def _overlaps(a: Path, b: Path) -> bool:
+    """a と b が同じパスか、一方がもう一方の中にあるとき True を返す（シンボリックリンク・.. は解決して比較）。"""
+    a, b = a.resolve(), b.resolve()
+    return a == b or a.is_relative_to(b) or b.is_relative_to(a)
+
+
 def _remove(path: Path) -> None:
     """上書きのために既存のファイル／フォルダを削除する。"""
     if path.is_dir():
@@ -114,6 +120,10 @@ def do_copy(task: dict[str, Any], base_dir: Path, overwrite: bool, dry_run: bool
     # dst が既存フォルダなら、その中に同じ名前でコピーする
     if dst.is_dir() and src.is_file():
         dst = dst / src.name
+    # 同じパスや一方が他方の中にある場合、上書き時の削除でコピー元が消えたり、フォルダが自身の中へ無限にコピーされたりする
+    if _overlaps(src, dst):
+        _fail(f"コピー元とコピー先が同じか、一方がもう一方の中にあります: {src} -> {dst}", dry_run)
+        return
     if dst.exists():
         if not overwrite:
             _fail(f"コピー先が既に存在します（上書きするには overwrite: true）: {dst}", dry_run)

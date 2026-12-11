@@ -91,6 +91,28 @@ class TestRun(unittest.TestCase):
         # 既存フォルダの中身は消さない
         self.assertTrue((self.base / "dir2/keep.txt").exists())
 
+    def test_copy_onto_itself_with_overwrite_keeps_src(self) -> None:
+        # コピー先がコピー元と同じになる指定は、上書き時の削除でコピー元が消えるためエラーにする
+        config = {"overwrite": True, "tasks": [{"action": "copy", "src": "a.txt", "dst": "."}]}
+        with self.assertRaises(TaskError):
+            run(config, self.base)
+        self.assertEqual((self.base / "a.txt").read_text(encoding="utf-8"), "hello")
+
+    def test_copy_directory_into_itself_raises(self) -> None:
+        (self.base / "dir").mkdir()
+        with self.assertRaises(TaskError):
+            run({"tasks": [{"action": "copy", "src": "dir", "dst": "dir/inner"}]}, self.base)
+        self.assertFalse((self.base / "dir/inner").exists())
+
+    def test_copy_into_parent_of_src_with_overwrite_keeps_src(self) -> None:
+        # コピー先がコピー元を含むフォルダの場合、上書き時の削除でコピー元ごと消えるためエラーにする
+        (self.base / "dir/sub").mkdir(parents=True)
+        (self.base / "dir/sub/x.txt").write_text("x", encoding="utf-8")
+        config = {"overwrite": True, "tasks": [{"action": "copy", "src": "dir/sub", "dst": "dir"}]}
+        with self.assertRaises(TaskError):
+            run(config, self.base)
+        self.assertTrue((self.base / "dir/sub/x.txt").exists())
+
     def test_rename_missing_src_raises(self) -> None:
         with self.assertRaises(TaskError):
             run({"tasks": [{"action": "rename", "src": "none.txt", "name": "b.txt"}]}, self.base)
