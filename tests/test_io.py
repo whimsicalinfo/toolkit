@@ -43,12 +43,20 @@ class TestYamlIO(unittest.TestCase):
             with self.assertRaises(FileNotFoundError):
                 load_yaml(path)
 
+    def test_load_invalid_yaml_raises_value_error(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "broken.yaml"
+            # 閉じ括弧がない YAML の構文エラーは ValueError に変換される
+            path.write_text("key: [1, 2\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                load_yaml(path)
+
 
 class TestTextIO(unittest.TestCase):
     def test_load_text_utf8(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
             path = Path(tmpdir) / "sample.txt"
-            path.write_bytes("1行目\n2行目\n".encode("utf-8"))
+            path.write_bytes("1行目\n2行目\n".encode())
             self.assertEqual(load_text(path), "1行目\n2行目\n")
 
     def test_load_text_bom_and_crlf(self) -> None:

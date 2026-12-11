@@ -1,14 +1,37 @@
+import logging
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from toolkit.tools.outlook_mail import MailConfigError, MailDraft, insert_text_into_html, parse_config
+from toolkit.tools.outlook_mail import (
+    MailConfigError,
+    MailCreateError,
+    MailDraft,
+    create_mail,
+    insert_text_into_html,
+    parse_config,
+)
+
+
+def setUpModule() -> None:
+    # テスト中はツールの INFO / WARNING ログを出さない（テスト結果を読みやすくするため）
+    logging.disable(logging.WARNING)
+
+
+def tearDownModule() -> None:
+    logging.disable(logging.NOTSET)
 
 
 class TestParseConfig(unittest.TestCase):
     def test_list_addresses(self) -> None:
         draft = parse_config(
-            {"to": ["a@example.com", "b@example.com"], "cc": ["c@example.com"], "subject": "件名", "body": "本文\n2行目"}
+            {
+                "to": ["a@example.com", "b@example.com"],
+                "cc": ["c@example.com"],
+                "subject": "件名",
+                "body": "本文\n2行目",
+            }
         )
         self.assertEqual(
             draft,
@@ -134,6 +157,40 @@ class TestExampleFiles(unittest.TestCase):
         draft = parse_config(load_yaml(examples / "outlook_mail_template.yaml"), examples)
         self.assertNotIn("{{", draft.subject + draft.body)
         self.assertIn("山田様", draft.body)
+
+
+class TestCreateMail(unittest.TestCase):
+    """Outlook を起動せず、win32com を偽物（モック）に差し替えて create_mail の動きを確認する。"""
+
+    def setUp(self) -> None:
+        self.win32com = mock.MagicMock()
+        self.mail = self.win32com.client.Dispatch.return_value.CreateItem.return_value
+        patcher = mock.patch.dict("sys.modules", {"win32com": self.win32com, "win32com.client": self.win32com.client})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def _draft(self, signature: bool) -> MailDraft:
+        return MailDraft(
+            to=["a@example.com", "b@example.com"], cc=[], subject="件名", body="1行目\n2行目\n", signature=signature
+        )
+
+    def test_with_signature_inserts_body_before_signature(self) -> None:
+        create_mail(self._draft(signature=True))
+        self.assertEqual(self.mail.To, "a@example.com; b@example.com")
+        self.assertEqual(self.mail.Subject, "件名")
+        self.mail.Display.assert_called_once()
+        # 署名が入った後に、Word エディタで先頭へ本文を挿入する（改行は Word の段落区切り \r）
+        self.mail.GetInspector.WordEditor.Range.return_value.InsertBefore.assert_called_once_with("1行目\r2行目\r")
+
+    def test_without_signature_sets_body_directly(self) -> None:
+        create_mail(self._draft(signature=False))
+        self.assertEqual(self.mail.Body, "1行目\n2行目\n")
+        self.mail.GetInspector.WordEditor.Range.assert_not_called()
+
+    def test_outlook_failure_raises_mail_create_error(self) -> None:
+        self.win32com.client.Dispatch.side_effect = RuntimeError("COM error")
+        with self.assertRaises(MailCreateError):
+            create_mail(self._draft(signature=True))
 
 
 class TestInsertTextIntoHtml(unittest.TestCase):

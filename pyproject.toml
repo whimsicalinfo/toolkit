@@ -13,5 +13,32 @@ dependencies = [
     "pywin32>=306; sys_platform == 'win32'",
 ]
 
+# 開発用（リンター・フォーマッター・型チェッカー）。pip install -e ".[dev]" で入る
+[project.optional-dependencies]
+dev = [
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "types-PyYAML",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+# E/W: pycodestyle, F: pyflakes, I: import 順, UP: 新しい書き方への置き換え, B: バグになりやすい書き方
+select = ["E", "W", "F", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.11"
+files = ["src", "tests"]
+check_untyped_defs = true
+warn_unused_ignores = true
+# pywin32 は型情報がないため、import 箇所の型チェックを省く
+[[tool.mypy.overrides]]
+module = ["win32com", "win32com.*"]
+ignore_missing_imports = true
+
 [tool.setuptools.packages.find]
 where = ["src"]

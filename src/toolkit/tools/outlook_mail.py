@@ -13,14 +13,15 @@ YAML の書式は examples/outlook_mail.yaml を参照。
 
 import argparse
 import re
-import sys
 from dataclasses import dataclass, field
 from html import escape
 from pathlib import Path
 from typing import Any
 
+from toolkit.core.cli import exit_on_error
 from toolkit.core.io import load_text, load_yaml
 from toolkit.core.logger import get_logger
+from toolkit.core.paths import resolve_path
 
 logger = get_logger(__name__)
 
@@ -32,7 +33,11 @@ PLACEHOLDER = re.compile(r"\{\{\s*(\w+)\s*\}\}")
 
 
 class MailConfigError(Exception):
-    """メール定義の不備や Outlook 操作の失敗を表す例外。"""
+    """メール定義（YAML）の不備を表す例外。"""
+
+
+class MailCreateError(Exception):
+    """Outlook でのメール作成の失敗（pywin32 がない・Outlook を操作できない）を表す例外。"""
 
 
 @dataclass
@@ -103,8 +108,7 @@ def parse_config(config: Any, base_dir: Path = Path(".")) -> MailDraft:
         if not isinstance(body_file, str) or not body_file.strip():
             errors.append("'body_file' はファイルパスを文字列で指定してください")
         else:
-            path = Path(body_file)
-            body = _render(load_text(path if path.is_absolute() else base_dir / path), variables, "body_file", errors)
+            body = _render(load_text(resolve_path(body_file, base_dir)), variables, "body_file", errors)
     else:
         body = config.get("body", "")
         if body is None:
@@ -152,7 +156,7 @@ def create_mail(draft: MailDraft) -> None:
     try:
         import win32com.client  # pywin32（Windows 専用のため実行時に読み込む）
     except ImportError as e:
-        raise MailConfigError(
+        raise MailCreateError(
             "pywin32 が見つかりません。.\\.venv\\Scripts\\python.exe -m pip install -e . を実行してください"
         ) from e
 
@@ -169,7 +173,7 @@ def create_mail(draft: MailDraft) -> None:
         if draft.signature:
             _insert_body_before_signature(mail, draft.body)
     except Exception as e:  # COM のエラー（pywintypes.com_error など）をまとめて扱う
-        raise MailConfigError(f"Outlook でのメール作成に失敗しました（クラシック版 Outlook が必要です）: {e}") from e
+        raise MailCreateError(f"Outlook でのメール作成に失敗しました（クラシック版 Outlook が必要です）: {e}") from e
 
     logger.info("新規メールを作成しました: 件名=%s / To=%s / CC=%s", draft.subject, draft.to, draft.cc)
 
@@ -199,17 +203,16 @@ def insert_text_into_html(html: str, text: str) -> str:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="YAMLの内容で Outlook（クラシック）の新規メールを作成する（送信はしない）")
+    parser = argparse.ArgumentParser(
+        description="YAMLの内容で Outlook（クラシック）の新規メールを作成する（送信はしない）"
+    )
     parser.add_argument("config", type=Path, help="宛先・件名・本文を記述したYAMLファイル")
     args = parser.parse_args()
 
-    try:
+    with exit_on_error(logger, MailConfigError, MailCreateError):
         # body_file の相対パスの基準は YAML ファイルのあるフォルダ
         draft = parse_config(load_yaml(args.config), args.config.resolve().parent)
         create_mail(draft)
-    except (FileNotFoundError, ValueError, MailConfigError) as e:
-        logger.error("%s", e)
-        sys.exit(1)
 
 
 if __name__ == "__main__":

@@ -17,6 +17,12 @@
       "PowerShell(.\\.venv\\Scripts\\python.exe -m unittest *)",
       "PowerShell(.\\.venv\\Scripts\\python.exe -m toolkit.tools.hello)",
       "PowerShell(.\\.venv\\Scripts\\python.exe -m toolkit.tools.file_ops * --dry-run)",
+      "PowerShell(.\\.venv\\Scripts\\python.exe -m ruff check*)",
+      "PowerShell(.\\.venv\\Scripts\\python.exe -m ruff format*)",
+      "PowerShell(.\\.venv\\Scripts\\python.exe -m mypy*)",
+      "Bash(.venv/Scripts/python.exe -m ruff check*)",
+      "Bash(.venv/Scripts/python.exe -m ruff format*)",
+      "Bash(.venv/Scripts/python.exe -m mypy*)",
       "Bash(.venv/Scripts/python.exe -m unittest *)",
       "Bash(.venv/Scripts/python.exe -m toolkit.tools.hello)",
       "Bash(.venv/Scripts/python.exe -m toolkit.tools.file_ops * --dry-run)"

@@ -1,0 +1,25 @@
+# push / プルリクエストのたびに、リンター・フォーマット・型チェック・テストを Windows 上で実行する
+name: check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: 依存ライブラリのインストール
+        run: python -m pip install -e ".[dev]"
+      - name: リンター（ruff check）
+        run: python -m ruff check
+      - name: フォーマット確認（ruff format --check）
+        run: python -m ruff format --check
+      - name: 型チェック（mypy）
+        run: python -m mypy
+      - name: テスト（unittest）
+        run: python -m unittest discover -s tests -v

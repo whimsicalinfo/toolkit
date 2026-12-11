@@ -9,12 +9,13 @@ YAML の書式は examples/file_ops.yaml を参照。
 
 import argparse
 import shutil
-import sys
 from pathlib import Path
 from typing import Any
 
+from toolkit.core.cli import exit_on_error
 from toolkit.core.io import load_yaml
 from toolkit.core.logger import get_logger
+from toolkit.core.paths import resolve_path
 
 logger = get_logger(__name__)
 
@@ -64,7 +65,9 @@ def validate_config(config: Any) -> list[dict[str, Any]]:
         if action == "rename":
             name = task.get("name")
             if isinstance(name, str) and Path(name).name != name:
-                errors.append(f"タスク{i} (rename): 'name' にはフォルダを含まない新しい名前のみを指定してください: {name}")
+                errors.append(
+                    f"タスク{i} (rename): 'name' にはフォルダを含まない新しい名前のみを指定してください: {name}"
+                )
         if action == "copy" and "contents" in task and not isinstance(task["contents"], bool):
             errors.append(f"タスク{i} (copy): 'contents' は true / false で指定してください")
         if "overwrite" in task and not isinstance(task["overwrite"], bool):
@@ -73,12 +76,6 @@ def validate_config(config: Any) -> list[dict[str, Any]]:
     if errors:
         raise TaskError("タスク定義に不備があります:\n  " + "\n  ".join(errors))
     return tasks
-
-
-def _resolve(base_dir: Path, value: str) -> Path:
-    """相対パスは base_dir 基準で解決する（絶対パスはそのまま）。"""
-    path = Path(value)
-    return path if path.is_absolute() else base_dir / path
 
 
 def _fail(message: str, dry_run: bool) -> None:
@@ -103,7 +100,7 @@ def _remove(path: Path) -> None:
 
 
 def do_mkdir(task: dict[str, Any], base_dir: Path, overwrite: bool, dry_run: bool) -> None:
-    path = _resolve(base_dir, task["path"])
+    path = resolve_path(task["path"], base_dir)
     if path.is_dir():
         logger.info("[mkdir] 既に存在するためスキップ: %s", path)
         return
@@ -116,8 +113,8 @@ def do_mkdir(task: dict[str, Any], base_dir: Path, overwrite: bool, dry_run: boo
 
 
 def do_copy(task: dict[str, Any], base_dir: Path, overwrite: bool, dry_run: bool) -> None:
-    src = _resolve(base_dir, task["src"])
-    dst = _resolve(base_dir, task["dst"])
+    src = resolve_path(task["src"], base_dir)
+    dst = resolve_path(task["dst"], base_dir)
     if not src.exists():
         _fail(f"コピー元が見つかりません: {src}", dry_run)
         return
@@ -131,7 +128,8 @@ def do_copy(task: dict[str, Any], base_dir: Path, overwrite: bool, dry_run: bool
     # dst が既存フォルダなら、その中に同じ名前でコピーする
     if dst.is_dir() and src.is_file():
         dst = dst / src.name
-    # 同じパスや一方が他方の中にある場合、上書き時の削除でコピー元が消えたり、フォルダが自身の中へ無限にコピーされたりする
+    # 同じパスや一方が他方の中にある場合、上書き時の削除でコピー元が消えたり、
+    # フォルダが自身の中へ無限にコピーされたりする
     if _overlaps(src, dst):
         _fail(f"コピー元とコピー先が同じか、一方がもう一方の中にあります: {src} -> {dst}", dry_run)
         return
@@ -157,7 +155,7 @@ def do_copy(task: dict[str, Any], base_dir: Path, overwrite: bool, dry_run: bool
 
 
 def do_rename(task: dict[str, Any], base_dir: Path, overwrite: bool, dry_run: bool) -> None:
-    src = _resolve(base_dir, task["src"])
+    src = resolve_path(task["src"], base_dir)
     dst = src.with_name(task["name"])
     if not src.exists():
         _fail(f"変更元が見つかりません: {src}", dry_run)
@@ -189,7 +187,7 @@ ACTIONS = {
 def run(config: Any, base_dir: Path, dry_run: bool = False) -> None:
     """設定を検証したうえで、タスクを上から順に実行する。失敗した時点で TaskError を送出して中断する。"""
     tasks = validate_config(config)
-    base_dir = _resolve(base_dir, config.get("base_dir", "."))
+    base_dir = resolve_path(config.get("base_dir", "."), base_dir)
     default_overwrite: bool = config.get("overwrite", False)
 
     logger.info("基準フォルダ: %s", base_dir.resolve())
@@ -214,13 +212,10 @@ def main() -> None:
     parser.add_argument("--dry-run", action="store_true", help="実行内容をログに出すだけで、ファイル操作は行わない")
     args = parser.parse_args()
 
-    try:
+    with exit_on_error(logger, TaskError):
         config = load_yaml(args.config)
         # 相対パスの基準は YAML ファイルのあるフォルダ
         run(config, args.config.resolve().parent, dry_run=args.dry_run)
-    except (FileNotFoundError, ValueError, TaskError) as e:
-        logger.error("%s", e)
-        sys.exit(1)
 
 
 if __name__ == "__main__":

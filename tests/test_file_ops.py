@@ -1,8 +1,19 @@
+import logging
 import tempfile
 import unittest
 from pathlib import Path
 
+from toolkit.core.io import load_yaml
 from toolkit.tools.file_ops import TaskError, run, validate_config
+
+
+def setUpModule() -> None:
+    # テスト中はツールの INFO / WARNING ログを出さない（テスト結果を読みやすくするため）
+    logging.disable(logging.WARNING)
+
+
+def tearDownModule() -> None:
+    logging.disable(logging.NOTSET)
 
 
 class TestValidateConfig(unittest.TestCase):
@@ -153,6 +164,11 @@ class TestRun(unittest.TestCase):
         self.assertFalse((self.base / "out").exists())
         self.assertTrue((self.base / "a.txt").exists())
         self.assertFalse((self.base / "b.txt").exists())
+
+    def test_example_file_is_valid(self) -> None:
+        # examples のサンプルが、ツールの書式チェックを通ることを確認（仕様変更時のサンプルの更新漏れ防止）
+        examples = Path(__file__).resolve().parent.parent / "examples"
+        self.assertTrue(validate_config(load_yaml(examples / "file_ops.yaml")))
 
     def test_base_dir_is_relative_to_given_dir(self) -> None:
         (self.base / "work").mkdir()

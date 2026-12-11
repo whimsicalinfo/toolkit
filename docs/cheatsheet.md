@@ -14,8 +14,8 @@ py -3.13 -m venv .venv
 # 仮想環境のPythonバージョン確認
 .\.venv\Scripts\python.exe --version
 
-# パッケージ本体と依存ライブラリ（pyproject.toml）をインストール／再反映
-.\.venv\Scripts\python.exe -m pip install -e .
+# パッケージ本体と依存ライブラリ（pyproject.toml。[dev] は開発用のリンター等）をインストール／再反映
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
 
 # ローカルの toolkit が正しく参照されているか確認
 .\.venv\Scripts\python.exe -c "import toolkit; print(toolkit.__file__)"
@@ -45,13 +45,24 @@ Remove-Item -Recurse -Force .venv -ErrorAction SilentlyContinue
 
 # tests/ 配下の単体テストを一括実行（詳細表示）
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
+
+# リンター（問題点の指摘）／ --fix を付けると直せるものは自動で直す
+.\.venv\Scripts\python.exe -m ruff check
+.\.venv\Scripts\python.exe -m ruff check --fix
+
+# フォーマット（見た目の整形）の確認／自動整形
+.\.venv\Scripts\python.exe -m ruff format --check
+.\.venv\Scripts\python.exe -m ruff format
+
+# 型チェック
+.\.venv\Scripts\python.exe -m mypy
 ```
 
 ## Git
 
 ```powershell
 # リポジトリを初回取得（クローン）
-git clone [https://github.com/whimsicalinfo/toolkit.git](https://github.com/whimsicalinfo/toolkit.git)
+git clone https://github.com/whimsicalinfo/toolkit.git
 
 # 変更・未追跡ファイルの状態確認
 git status

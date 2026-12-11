@@ -5,14 +5,18 @@ import yaml
 
 # PathLike = str | Path と入口での Path(path) 変換
 # Python 3.10以降で使える型エイリアスとユニオン型（A | B）です。
-# 呼び出し側（人間やAI）が文字列 "a/b.yaml" で渡しても 
+# 呼び出し側（人間やAI）が文字列 "a/b.yaml" で渡しても
 # Path("a/b.yaml") で渡しても受け取れるようにしつつ、関数内部では最初に Path(path) へ正規化することで、
 # 後続の処理をすべて pathlib ベースに統一しています。
 PathLike = str | Path
 
 
 def load_yaml(path: PathLike) -> Any:
-    # UTF-8のYAMLファイルを安全に読み込む。空ファイルの場合は空のdictを返す。
+    """UTF-8 の YAML ファイルを safe_load で読み込んで返す。
+
+    空ファイルは None ではなく空の dict を返す。
+    存在しないパスは FileNotFoundError、YAML の構文エラーは ValueError を送出する。
+    """
     file_path = Path(path)
     if not file_path.exists():
         raise FileNotFoundError(f"YAMLファイルが見つかりません: {file_path.resolve()}")
@@ -45,7 +49,10 @@ def load_text(path: PathLike) -> str:
 
 
 def save_yaml(data: Any, path: PathLike) -> Path:
-    # データをUTF-8のYAMLファイルとして書き出す。親ディレクトリがなければ作成する。
+    """データを UTF-8 の YAML ファイルとして書き出し、書き出したパスを返す。
+
+    日本語はエスケープせず、キー順を維持し、改行は LF に固定する。親フォルダがなければ作成する。
+    """
     file_path = Path(path)
     file_path.parent.mkdir(parents=True, exist_ok=True)
 
