@@ -1,0 +1,27 @@
+# outlook_mail のメール定義サンプル
+# 実行: .\.venv\Scripts\python.exe -m toolkit.tools.outlook_mail examples/outlook_mail.yaml
+# メールは送信されず、Outlook（クラシック）の作成画面が開くだけです。
+
+# 宛先（必須）。リスト、または "a@example.com; b@example.com" のようなセミコロン区切りの文字列
+to:
+  - taro.yamada@example.com
+  - hanako.suzuki@example.com
+
+# CC（省略可）
+cc:
+  - jiro.sato@example.com
+
+# 件名
+subject: 【ご連絡】定例会議の資料について
+
+# Outlook の既定の署名を本文の後ろに付けるか（省略時は true）
+# 署名は Outlook の「ファイル > オプション > メール > 署名」で「新しいメッセージ」に設定したものが使われる
+signature: true
+
+# 本文（"|" を使うと改行をそのまま保持できる）。署名の前に挿入される
+body: |
+  関係者各位
+
+  お疲れさまです。
+  定例会議の資料を共有フォルダに格納しました。
+  ご確認のほど、よろしくお願いいたします。

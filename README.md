@@ -30,10 +30,12 @@ toolkit/
 ├── AGENTS.md             # AI向けのコーディング規約・設計ルール
 ├── scripts/              # 起動用バッチファイルなどの置き場
 ├── examples/             # ツール用の設定ファイルのサンプル
-│   └── file_ops.yaml     # file_ops のタスク定義サンプル
+│   ├── file_ops.yaml     # file_ops のタスク定義サンプル
+│   └── outlook_mail.yaml # outlook_mail のメール定義サンプル
 ├── tests/                # テストコード（主に core/ の単体テスト用）
 │   ├── test_io.py        # core/io.py の単体テスト
-│   └── test_file_ops.py  # tools/file_ops.py の単体テスト
+│   ├── test_file_ops.py  # tools/file_ops.py の単体テスト
+│   └── test_outlook_mail.py # tools/outlook_mail.py の単体テスト（YAML検証部分）
 └── src/toolkit/          # Pythonパッケージ本体
     ├── core/             # 全ツール共通の基盤モジュール
     │   ├── config.py     # 設定読み込み用（予定）
@@ -41,7 +43,8 @@ toolkit/
     │   └── logger.py     # ログ出力フォーマット統一用
     └── tools/            # 個別ツール本体
         ├── hello.py      # 疎通確認用の最小ツール
-        └── file_ops.py   # YAMLに従ってフォルダ作成・ファイルコピー・ファイル名変更を行う
+        ├── file_ops.py   # YAMLに従ってフォルダ作成・ファイルコピー・ファイル名変更を行う
+        └── outlook_mail.py # YAMLの宛先・件名・本文で Outlook（クラシック）の新規メールを作成する
 ```
 
 ## Usage
@@ -54,6 +57,10 @@ toolkit/
 # --dry-run を付けると実行内容をログに出すだけで、ファイルは変更しない
 .\.venv\Scripts\python.exe -m toolkit.tools.file_ops examples/file_ops.yaml --dry-run
 .\.venv\Scripts\python.exe -m toolkit.tools.file_ops examples/file_ops.yaml
+
+# Outlook（クラシック）の新規メール作成ツール（YAMLの書式は examples/outlook_mail.yaml を参照）
+# 作成画面が開くだけで、送信はしない
+.\.venv\Scripts\python.exe -m toolkit.tools.outlook_mail examples/outlook_mail.yaml
 ```
 
 ## Test
