@@ -26,6 +26,24 @@ def load_yaml(path: PathLike) -> Any:
     return {} if data is None else data
 
 
+def load_text(path: PathLike) -> str:
+    """UTF-8 のテキストファイルを読み込んで文字列で返す。
+
+    BOM 付き UTF-8 も読める（BOM は除去する）。改行は CRLF / LF のどちらでも LF に揃える。
+    存在しないパスは FileNotFoundError、UTF-8 として読めない場合は ValueError を送出する。
+    """
+    file_path = Path(path)
+    if not file_path.exists():
+        raise FileNotFoundError(f"テキストファイルが見つかりません: {file_path.resolve()}")
+
+    try:
+        # newline=None（既定）のため、読み込み時に CRLF は LF に変換される
+        with file_path.open("r", encoding="utf-8-sig") as f:
+            return f.read()
+    except UnicodeDecodeError as e:
+        raise ValueError(f"UTF-8 として読み込めません ({file_path.resolve()}): {e}") from e
+
+
 def save_yaml(data: Any, path: PathLike) -> Path:
     # データをUTF-8のYAMLファイルとして書き出す。親ディレクトリがなければ作成する。
     file_path = Path(path)

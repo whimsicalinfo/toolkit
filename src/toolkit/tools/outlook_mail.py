@@ -2,6 +2,8 @@
 
 メールは送信せず、作成画面を開くだけ（内容を確認してから手動で送信する）。
 本文は Outlook の既定の署名の前に挿入する（YAML で signature: false にすると署名なし）。
+本文は YAML の body に直接書くか、body_file でテキストファイルを指定する。
+body_file と subject の {{名前}} は YAML の vars の値で置き換える（定義がなければエラー）。
 
 使い方:
     .\\.venv\\Scripts\\python.exe -m toolkit.tools.outlook_mail examples/outlook_mail.yaml
@@ -17,13 +19,16 @@ from html import escape
 from pathlib import Path
 from typing import Any
 
-from toolkit.core.io import load_yaml
+from toolkit.core.io import load_text, load_yaml
 from toolkit.core.logger import get_logger
 
 logger = get_logger(__name__)
 
 # Outlook の OlItemType.olMailItem
 OL_MAIL_ITEM = 0
+
+# 置き換え用の文字 {{名前}}（名前は英数字・日本語・アンダースコア。{{ 名前 }} のように内側の空白も可）
+PLACEHOLDER = re.compile(r"\{\{\s*(\w+)\s*\}\}")
 
 
 class MailConfigError(Exception):
@@ -63,8 +68,11 @@ def _to_address_list(value: Any, key: str, errors: list[str]) -> list[str]:
     return addresses
 
 
-def parse_config(config: Any) -> MailDraft:
-    """設定を検証して MailDraft を返す。不備があれば全件まとめて MailConfigError を送出する。"""
+def parse_config(config: Any, base_dir: Path = Path(".")) -> MailDraft:
+    """設定を検証して MailDraft を返す。不備があれば全件まとめて MailConfigError を送出する。
+
+    body_file の相対パスは base_dir を基準に解決する。
+    """
     if not isinstance(config, dict):
         raise MailConfigError("YAMLのトップレベルはマッピング（key: value）である必要があります")
 
@@ -80,19 +88,63 @@ def parse_config(config: Any) -> MailDraft:
     if not isinstance(subject, str):
         errors.append("'subject' は文字列で指定してください")
 
-    body = config.get("body", "")
-    if body is None:
-        body = ""
-    if not isinstance(body, str):
-        errors.append("'body' は文字列で指定してください")
-
     signature = config.get("signature", True)
     if not isinstance(signature, bool):
         errors.append("'signature' は true / false で指定してください")
 
+    variables = _parse_vars(config.get("vars"), errors)
+
+    # 本文は body（固定文・置き換えなし）と body_file（テンプレート・置き換えあり）のどちらか一方
+    body = ""
+    body_file = config.get("body_file")
+    if "body" in config and body_file is not None:
+        errors.append("'body' と 'body_file' はどちらか一方だけを指定してください")
+    elif body_file is not None:
+        if not isinstance(body_file, str) or not body_file.strip():
+            errors.append("'body_file' はファイルパスを文字列で指定してください")
+        else:
+            path = Path(body_file)
+            body = _render(load_text(path if path.is_absolute() else base_dir / path), variables, "body_file", errors)
+    else:
+        body = config.get("body", "")
+        if body is None:
+            body = ""
+        if not isinstance(body, str):
+            errors.append("'body' は文字列で指定してください")
+
+    if isinstance(subject, str):
+        subject = _render(subject, variables, "subject", errors)
+
     if errors:
         raise MailConfigError("メール定義に不備があります:\n  " + "\n  ".join(errors))
     return MailDraft(to=to, cc=cc, subject=subject, body=body, signature=signature)
+
+
+def _parse_vars(value: Any, errors: list[str]) -> dict[str, str]:
+    """vars（置き換え用の定義）を検証し、値を文字列に変換した dict を返す。"""
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        errors.append("'vars' は「名前: 値」のマッピングで指定してください")
+        return {}
+
+    variables: dict[str, str] = {}
+    for name, item in value.items():
+        # 数値や日付（YAML が自動変換する）も文字列として扱う。null・リスト・マッピングは不可
+        if item is None or isinstance(item, (list, dict)):
+            errors.append(f"'vars' の '{name}' には文字列や数値などの単一の値を指定してください")
+            continue
+        variables[str(name)] = str(item)
+    return variables
+
+
+def _render(template: str, variables: dict[str, str], source: str, errors: list[str]) -> str:
+    """テンプレート中の {{名前}} を vars の値で置き換える。vars に定義がない名前はエラーとして errors に追加する。"""
+    missing = sorted({name for name in PLACEHOLDER.findall(template) if name not in variables})
+    if missing:
+        errors.append(f"'{source}' の置き換え用の文字に対応する 'vars' の定義がありません: {', '.join(missing)}")
+        return template
+    return PLACEHOLDER.sub(lambda m: variables[m.group(1)], template)
 
 
 def create_mail(draft: MailDraft) -> None:
@@ -152,7 +204,8 @@ def main() -> None:
     args = parser.parse_args()
 
     try:
-        draft = parse_config(load_yaml(args.config))
+        # body_file の相対パスの基準は YAML ファイルのあるフォルダ
+        draft = parse_config(load_yaml(args.config), args.config.resolve().parent)
         create_mail(draft)
     except (FileNotFoundError, ValueError, MailConfigError) as e:
         logger.error("%s", e)

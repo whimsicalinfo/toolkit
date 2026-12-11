@@ -4,16 +4,22 @@
     "allow": [
       "Glob",
       "Grep",
+      "Read(./**)",
+      "Edit(./**)",
+      "PowerShell(git status*)",
+      "PowerShell(git diff*)",
+      "PowerShell(git log*)",
+      "PowerShell(git show*)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git show*)",
       "PowerShell(.\\.venv\\Scripts\\python.exe -m unittest *)",
       "PowerShell(.\\.venv\\Scripts\\python.exe -m toolkit.tools.*)",
       "Bash(.venv/Scripts/python.exe -m unittest *)",
       "Bash(.venv/Scripts/python.exe -m toolkit.tools.*)"
     ],
     "ask": [
-      "Read",
-      "Edit",
-      "Write",
-      "NotebookEdit",
       "PowerShell(Remove-Item *)",
       "PowerShell(Move-Item *)",
       "PowerShell(rm *)",
@@ -22,6 +28,8 @@
       "Bash(mv *)"
     ],
     "deny": [
+      "Read(./.env)",
+      "Edit(./.env)",
       "PowerShell(git push *)",
       "Bash(git push *)",
       "PowerShell(Remove-Item * -Recurse *)",

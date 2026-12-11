@@ -35,6 +35,11 @@ Remove-Item -Recurse -Force .venv -ErrorAction SilentlyContinue
 .\.venv\Scripts\python.exe -m toolkit.tools.file_ops examples/file_ops.yaml --dry-run
 .\.venv\Scripts\python.exe -m toolkit.tools.file_ops examples/file_ops.yaml
 
+# Outlook（クラシック）の新規メールを作成（送信はしない）
+# 本文を YAML に直接書く場合 / テキストのテンプレートから作る場合（{{名前}} を vars で置き換え）
+.\.venv\Scripts\python.exe -m toolkit.tools.outlook_mail examples/outlook_mail.yaml
+.\.venv\Scripts\python.exe -m toolkit.tools.outlook_mail examples/outlook_mail_template.yaml
+
 # 特定のテストファイルだけ実行
 .\.venv\Scripts\python.exe -m unittest tests.test_file_ops -v
 

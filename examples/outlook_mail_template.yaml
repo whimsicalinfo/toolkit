@@ -1,0 +1,26 @@
+# outlook_mail のメール定義サンプル（本文をテキストファイルのテンプレートから作る方式）
+# 実行: .\.venv\Scripts\python.exe -m toolkit.tools.outlook_mail examples/outlook_mail_template.yaml
+# メールは送信されず、Outlook（クラシック）の作成画面が開くだけです。
+# 本文を YAML に直接書く方式は examples/outlook_mail.yaml を参照。
+
+to:
+  - taro.yamada@example.com
+cc:
+  - jiro.sato@example.com
+
+# 件名にも {{名前}} を書ける
+subject: 【ご連絡】{{日付}} 定例会議の資料について
+
+signature: true
+
+# 本文のテンプレート（UTF-8 のテキストファイル）。相対パスはこの YAML のあるフォルダが基準
+# テンプレート中の {{名前}} が下の vars の値に置き換わる。vars に定義がない名前があるとエラーで止まる
+# body と body_file はどちらか一方だけを指定する
+body_file: templates/meeting_notice.txt
+
+# 置き換え用の定義（名前: 値）。名前には英数字・日本語・アンダースコアが使える
+# 値の先頭が 0 の数字（例: 0123）は数値として読まれて変わってしまうため、"0123" のように引用符で囲む
+vars:
+  宛名: 山田
+  日付: 12月15日（火）
+  格納先: \\fileserver\share\定例会議\2026-12

@@ -36,6 +36,7 @@ python -m venv .venv
 - `core/io` の YAML 仕様（テストで固定されている挙動）:
   - 読み込みは `safe_load`。空ファイルは `None` ではなく `{}` を返す。存在しないパスは `FileNotFoundError`、構文エラーは `ValueError` に変換。
   - 書き出しは UTF-8・`allow_unicode=True`（日本語をエスケープしない）・`sort_keys=False`（キー順維持）・改行は LF 固定（Windows での CRLF 差分防止）。親ディレクトリは自動作成し、書き出したパスを返す。
+- `core/io.load_text` はテキスト読み込み。UTF-8（BOM 付きも可、BOM は除去）・改行は LF に揃える。存在しないパスは `FileNotFoundError`、UTF-8 で読めない場合は `ValueError`。
 - `core/config.py` は設定読み込み用の予定地で、現在は空。
 - `scripts/` は起動用バッチファイル等の置き場（現在は空）。
 
